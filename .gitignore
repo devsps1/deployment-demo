@@ -1,0 +1,11 @@
+*.slo
+*.lo
+*.o
+*.obj
+
+*.uf2
+*.elf
+*.bin
+*.app
+*.out
+*.exe

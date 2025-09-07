@@ -1,0 +1,40 @@
+name: Deploy new version
+
+on: 
+    push:
+        tags:
+            - "v*.*.*"
+
+env:
+    APP_NAME: blink
+
+permissions:
+    contents: write
+
+jobs:
+    build-deploy:
+        runs-on: ubuntu-latest
+        name: Build and deploy
+        steps:
+
+            - name: Check out this repository
+              uses: actions/checkout@v3
+
+            - name: Build docker image
+              run: docker build -t pico-builder-image .
+
+            - name: Create docker container
+              run: docker create --name pico-builder-container pico-builder-image
+
+            - name: Copy out .uf2 file
+              run: docker cp pico-builder-container:/project/src/build/${APP_NAME}.uf2 ./${APP_NAME}.uf2
+
+            - name: Put env var into env context
+              run: echo "app_name=${APP_NAME}" >> $GITHUB_ENV
+
+            - name: Push to release
+              uses: softprops/action-gh-release@v1
+              if: startsWith(github.ref, 'refs/tags/')
+              with:
+                  files: ${{ env.app_name }}.uf2
+                  body_path: CHANGELOG.md
